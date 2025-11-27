@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Users — Manage</title>
+<style>
+  :root{
+    --bg:#f6f8fb;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent:#0f62fe;
+    --danger:#ef4444;
+    --radius:12px;
+    --shadow:0 8px 26px rgba(2,6,23,0.06);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#0f172a}
+  .wrap{max-width:1100px;margin:30px auto;padding:18px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  h2{margin:0;font-size:18px}
+  .sub{color:var(--muted);font-size:13px}
+
+  .card{background:var(--card);padding:14px;border-radius:var(--radius);box-shadow:var(--shadow)}
+  .table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:14px}
+  th{font-size:13px;color:var(--muted);font-weight:600}
+  tr:hover td{background:#fbfdff}
+
+  .actions{display:flex;gap:8px}
+  button{padding:8px 10px;border-radius:9px;border:0;cursor:pointer;font-weight:600}
+  .btn-edit{background:#eef6ff;color:var(--accent)}
+  .btn-delete{background:#fff0f0;color:var(--danger);border:1px solid #ffe6e6}
+
+  .toolbar{display:flex;gap:10px;align-items:center}
+  .btn-primary{background:var(--accent);color:white;padding:8px 12px;border-radius:10px;border:0}
+  .search{padding:8px;border-radius:10px;border:1px solid #e6e9ef}
+
+  /* modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.35);display:none;align-items:center;justify-content:center;padding:18px}
+  .modal{background:var(--card);width:100%;max-width:680px;border-radius:12px;padding:18px;box-shadow:0 18px 60px rgba(2,6,23,0.2)}
+  .modal h3{margin-top:0}
+  .modal form{display:flex;flex-direction:column;gap:10px}
+  .modal input, .modal textarea{padding:10px;border-radius:8px;border:1px solid #e6e9ef}
+  .modal .row{display:flex;gap:10px}
+  .modal .row .col{flex:1}
+  .modal .buttons{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+
+  .empty{padding:24px;text-align:center;color:var(--muted)}
+
+  /* small screens */
+  @media (max-width:640px){
+    th,td{padding:10px 6px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h2>Registered Users</h2>
+        <div class="sub">All users are fetched from backend database</div>
+      </div>
+
+      <div class="toolbar">
+        <input id="search" class="search" placeholder="Search name or email" />
+        <a class="btn-primary" href="index.html" style="text-decoration:none;color:white">Add New</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <div style="overflow:auto">
+        <table class="table" id="userTable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Address</th>
+              <th>Department</th>
+              <th style="width:170px">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="6" class="empty">Loading users…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Edit User</h3>
+      <form id="editForm">
+        <input type="hidden" id="editId" />
+        <div class="row">
+          <div class="col">
+            <label>Full Name</label>
+            <input id="editName" required />
+          </div>
+          <div class="col">
+            <label>Phone</label>
+            <input id="editPhone" required />
+          </div>
+        </div>
+
+        <label>Email</label>
+        <input id="editEmail" type="email" required />
+
+        <label>Address</label>
+        <textarea id="editAddress"></textarea>
+
+        <label>Department</label>
+        <input id="editdepartment" />
+        <div class="buttons">
+          <button type="button" id="closeModal" style="background:#f3f4f6;padding:9px 12px;border-radius:8px">Cancel</button>
+          <button type="submit" class="btn-primary">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+  const API_BASE = 'http://localhost:5000/users';
+  let users = [];
+
+  const tbody = document.getElementById('tbody');
+  const search = document.getElementById('search');
+
+  async function fetchUsers(){
+    try{
+      const res = await fetch(API_BASE + '/all');
+      if(!res.ok) throw new Error('Failed fetch');
+      users = await res.json();
+      renderTable(users);
+    } catch(err){
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">Cannot fetch users — ensure backend is running at http://localhost:5000</td></tr>';
+      console.error(err);
+    }
+  }
+
+  function renderTable(list){
+    if(!list.length){
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">No users found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    list.forEach(u => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(u.fullName||'—')}</td>
+        <td>${escapeHtml(u.email||'—')}</td>
+        <td>${escapeHtml(u.phone||'—')}</td>
+        <td>${escapeHtml(u.address||'—')}</td>
+        <td>${escapeHtml(u.department||'—')}</td>
+        <td>
+          <div class="actions">
+            <button class="btn-edit" data-id="${u._id}" onclick="openEdit('${u._id}')">Edit</button>
+            <button class="btn-delete" data-id="${u._id}" onclick="confirmDelete('${u._id}')">Delete</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(s){ return (s+'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // SEARCH
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    const filtered = users.filter(u => 
+      (u.fullName||'').toLowerCase().includes(q) || (u.email||'').toLowerCase().includes(q)
+    );
+    renderTable(filtered);
+  });
+
+  // DELETE
+  async function confirmDelete(id){
+    if(!confirm('Delete this user permanently?')) return;
+    try{
+      const res = await fetch(`${API_BASE}/delete/${id}`, { method:'DELETE' });
+      if(!res.ok) throw new Error('Delete failed');
+      users = users.filter(x => x._id !== id);
+      renderTable(users);
+      alert('User deleted');
+    }catch(err){
+      alert('Failed to delete — check server');
+      console.error(err);
+    }
+  }
+
+  // EDIT (modal)
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const editForm = document.getElementById('editForm');
+  function openEdit(id){
+    const user = users.find(u => u._id === id);
+    if(!user) return alert('User not found');
+    document.getElementById('editId').value = user._id;
+    document.getElementById('editName').value = user.fullName || '';
+    document.getElementById('editEmail').value = user.email || '';
+    document.getElementById('editPhone').value = user.phone || '';
+    document.getElementById('editAddress').value = user.address || '';
+    document.getElementById('editdepartment').value = user.department || '';
+    modalBackdrop.style.display = 'flex';
+    modalBackdrop.setAttribute('aria-hidden', 'false');
+  }
+  document.getElementById('closeModal').addEventListener('click', () => {
+    modalBackdrop.style.display = 'none';
+    modalBackdrop.setAttribute('aria-hidden','true');
+  });
+
+  editForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editId').value;
+    const payload = {
+      fullName: document.getElementById('editName').value.trim(),
+      email: document.getElementById('editEmail').value.trim(),
+      phone: document.getElementById('editPhone').value.trim(),
+      address: document.getElementById('editAddress').value.trim(),
+      department: document.getElementById('editdepartment').value.trim()
+    };
+
+    try{
+      const res = await fetch(`${API_BASE}/update/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if(!res.ok) throw new Error('Update failed');
+
+      // update local list (reflect latest)
+      users = users.map(u => u._id === id ? { ...u, ...payload } : u);
+      renderTable(users);
+      modalBackdrop.style.display = 'none';
+      alert('User updated');
+    }catch(err){
+      alert('Failed to update — check server');
+      console.error(err);
+    }
+  });
+
+  // initial fetch
+  fetchUsers();
+</script>
+</body>
+</html>

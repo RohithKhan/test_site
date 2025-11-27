@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>User Registration — Light UI</title>
+<style>
+  :root{
+    --bg:#000000;
+    --card:#ffffff;
+    --muted:#55585e;
+    --accent:#0f62fe;
+    --success:#16a34a;
+    --danger:#ef4444;
+    --radius:12px;
+    --shadow: 0 6px 20px rgba(14, 23, 46, 0.06);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#ffffff);color:#0f172a}
+  .container{max-width:980px;margin:40px auto;padding:24px}
+  header.site-header{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+  .logo{width:52px;height:52px;background:linear-gradient(135deg,var(--accent),#5cc8ff);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:var(--shadow)}
+  h1{font-size:20px;margin:0}
+  p.lead{color:var(--muted);margin:0;font-size:14px}
+
+  .grid{display:grid;grid-template-columns:1fr 420px;gap:22px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+
+  /* Card */
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+
+  /* Form */
+  form{display:flex;flex-direction:column;gap:12px}
+  label{font-size:13px;color:var(--muted)}
+  input[type="text"], input[type="email"], input[type="tel"], textarea{
+    width:100%;padding:12px;border-radius:10px;border:1px solid #e6e9ef;background:#fbfdff;font-size:14px;
+    outline:none;transition:box-shadow .12s, border-color .12s;
+  }
+  input:focus, textarea:focus{box-shadow:0 5px 12px rgba(15,98,254,0.06);border-color:rgba(15,98,254,0.18)}
+  textarea{min-height:110px;resize:vertical}
+
+  .row{display:flex;gap:12px}
+  .row .col{flex:1}
+
+  .actions{display:flex;gap:12px;align-items:center;margin-top:8px}
+  button.btn{border:0;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(15,98,254,0.12)}
+  .btn-ghost{background:transparent;border:1px solid #e6e9ef;color:var(--muted)}
+  .small{font-size:13px;color:var(--muted)}
+
+  /* Right card (info) */
+  .info-list{display:flex;flex-direction:column;gap:12px}
+  .info-item{display:flex;gap:12px;align-items:flex-start}
+  .badge{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#eef6ff;color:var(--accent);font-weight:700}
+
+  /* Footer note */
+  .note{font-size:13px;color:var(--muted);margin-top:10px}
+
+  /* Notification */
+  .toast{position:fixed;right:20px;bottom:20px;background:#0f172a;color:white;padding:12px 14px;border-radius:10px;box-shadow:0 6px 18px rgba(2,6,23,0.2);display:none}
+
+  /* Link */
+  .link{display:inline-block;margin-top:12px;color:var(--accent);text-decoration:none;font-weight:600}
+
+  /* form errors */
+  .error{color:var(--danger);font-size:13px}
+</style>
+</head>
+<body>
+  <div class="container">
+    <!-- <header class="site-header">
+      <div class="logo">UX</div>
+      <div>
+        <h1>User Registration</h1>
+        <p class="lead">Light, clean registration form — data sent to backend and stored in database.</p>
+      </div>
+    </header> -->
+
+    <div class="grid">
+      <!-- LEFT: Form Card -->
+      <section class="card">
+        <h3 style="margin-top:0;margin-bottom:8px">Register a new user</h3>
+        <!-- <p class="small">Fill required fields and click Register. Data will be saved in backend DB.</p> -->
+
+        <form id="regForm" novalidate>
+          <div class="row">
+            <div class="col">
+              <label for="fullName">Full Name *</label>
+              <input id="fullName" name="fullName" type="text" placeholder="e.g. Rohith Khan" required />
+              <div class="error" id="nameErr" style="display:none">Please enter full name.</div>
+            </div>
+            <div class="col">
+              <label for="phone">Phone *</label>
+              <input id="phone" name="phone" type="tel" placeholder="+91 98765 43210" required />
+              <div class="error" id="phoneErr" style="display:none">Please enter a valid phone.</div>
+            </div>
+          </div>
+
+          <label for="email">Email *</label>
+          <input id="email" name="email" type="email" placeholder="your.email@example.com" required />
+          <div class="error" id="emailErr" style="display:none">Please enter a valid email.</div>
+
+          <label for="address">Address</label>
+          <textarea id="address" name="address" placeholder="Street, City, State, PIN"></textarea>
+
+          <label for="department">Department</label>
+          <input id="department" name="Department" type="text" placeholder="Computer Science" />
+
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">Register</button>
+            <a class="btn btn-ghost" href="users.html" style="text-decoration:none">View Users</a>
+            <div style="flex:1"></div>
+            <!-- <div class="small">Backend: <strong>Node/Express + MongoDB</strong></div> -->
+          </div>
+        </form>
+
+        <!-- <p class="note">Make sure your backend server is running at <code>http://localhost:5000</code>.</p> -->
+      </section>
+
+      <!-- RIGHT: Info Card
+      <aside class="card info-list">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h4 style="margin:0">Quick info</h4>
+          <div style="font-size:13px;color:var(--muted)">Light UI</div>
+        </div>
+
+        <div class="info-item">
+          <div class="badge">DB</div>
+          <div>
+            <div style="font-weight:700">Data stored in DB</div>
+            <div class="small">You must show database documents via MongoDB Compass / phpMyAdmin screenshot.</div>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <div class="badge">API</div>
+          <div>
+            <div style="font-weight:700">API Endpoints</div>
+            <div class="small">POST /users/add — GET /users/all — PUT /users/update/:id — DELETE /users/delete/:id</div>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <div class="badge">Tips</div>
+          <div class="small">Open devtools (F12) to confirm network requests. Use MongoDB Compass to view `userDB` → `users` collection.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div> -->
+
+<script>
+  const form = document.getElementById('regForm');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg, ok=true){
+    toast.textContent = msg;
+    toast.style.background = ok ? 'linear-gradient(90deg, #0f62fe, #1070ff)' : '#ef4444';
+    toast.style.display = 'block';
+    setTimeout(()=> toast.style.display='none', 3200);
+  }
+
+  function validateEmail(email){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+  function validatePhone(phone){
+    // basic
+    return phone.trim().length >= 7;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // clear errors
+    document.getElementById('nameErr').style.display='none';
+    document.getElementById('emailErr').style.display='none';
+    document.getElementById('phoneErr').style.display='none';
+
+    const data = {
+      fullName: form.fullName.value.trim(),
+      email: form.email.value.trim(),
+      phone: form.phone.value.trim(),
+      address: form.address.value.trim(),
+      department: form.department.value.trim()
+    };
+
+    // validation
+    let valid = true;
+    if(!data.fullName){ document.getElementById('nameErr').style.display='block'; valid=false; }
+    if(!validateEmail(data.email)){ document.getElementById('emailErr').style.display='block'; valid=false; }
+    if(!validatePhone(data.phone)){ document.getElementById('phoneErr').style.display='block'; valid=false; }
+
+    if(!valid) return;
+
+    try {
+      const res = await fetch('http://localhost:5000/users/add', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+      });
+      if(!res.ok) throw new Error('Network response was not ok');
+      showToast('User registered successfully ✅', true);
+      form.reset();
+    } catch(err){
+      showToast('Failed to register — check server', false);
+      console.error(err);
+    }
+  });
+</script>
+</body>
+</html>
